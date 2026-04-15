@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AAPL Multi-Year CVD Analysis — 2024 / 2025 / 2026 YTD</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'JetBrains Mono', 'SF Mono', monospace; background: #0a0e17; color: #e2e8f0; min-height: 100vh; padding: 20px; }
+  .container { max-width: 920px; margin: 0 auto; }
+  .header { text-align: center; margin-bottom: 24px; }
+  .header .tag { font-size: 10px; letter-spacing: 3px; color: #64748b; text-transform: uppercase; }
+  .header h1 { font-size: 26px; font-weight: 800; margin: 4px 0; font-family: 'Inter', sans-serif; }
+  .header p { font-size: 12px; color: #64748b; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 20px; justify-content: center; flex-wrap: wrap; }
+  .tab-btn { background: #0f172a; border: 1px solid #1e293b; color: #64748b; border-radius: 8px; padding: 8px 16px; font-size: 11px; cursor: pointer; font-family: inherit; font-weight: 600; transition: all 0.15s; }
+  .tab-btn.active { background: rgba(96,165,250,0.08); border-color: rgba(96,165,250,0.27); color: #60a5fa; }
+  .panel { background: #0f172a; border: 1px solid #1e293b; border-radius: 16px; padding: 24px; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  h2 { font-size: 18px; font-weight: 700; margin: 0 0 16px; font-family: 'Inter', sans-serif; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .metric-card { background: #0a0e17; border: 1px solid #1e293b; border-radius: 8px; padding: 12px; text-align: center; }
+  .metric-card .label { font-size: 9px; color: #64748b; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+  .metric-card .value { font-size: 18px; font-weight: 700; }
+  .metric-card .sub { font-size: 9px; color: #475569; margin-top: 2px; }
+  .mini-chart { background: #0a0e17; border: 1px solid #1e293b; border-radius: 10px; padding: 14px; }
+  .mini-chart .top { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .mini-chart .year { font-size: 14px; font-weight: 700; }
+  .mini-chart .ret { font-size: 12px; font-weight: 700; }
+  .mini-chart .bottom { display: flex; justify-content: space-between; font-size: 9px; color: #64748b; margin-top: 6px; }
+  .prose { font-size: 13px; color: #94a3b8; line-height: 1.85; }
+  .prose p { margin: 0 0 12px; }
+  .prose strong { color: #e2e8f0; }
+  .insight { background: rgba(245,158,11,0.03); border-left: 3px solid #f59e0b; border-radius: 0 8px 8px 0; padding: 14px 18px; margin: 16px 0; font-size: 13px; color: #94a3b8; line-height: 1.7; }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  thead tr { border-bottom: 2px solid #1e293b; }
+  th { text-align: left; padding: 8px 10px; font-size: 9px; color: #64748b; letter-spacing: 1px; text-transform: uppercase; font-weight: 600; }
+  td { padding: 8px 10px; }
+  tbody tr { border-bottom: 1px solid rgba(30,41,59,0.07); }
+  tbody tr:nth-child(even) { background: rgba(10,14,23,0.2); }
+  .phase-item { display: flex; gap: 12px; margin-bottom: 10px; }
+  .phase-emoji { font-size: 20px; flex-shrink: 0; width: 30px; text-align: center; }
+  .phase-card { border-radius: 8px; padding: 12px 16px; flex: 1; }
+  .phase-card .top { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+  .phase-card .name { font-size: 12px; font-weight: 700; }
+  .phase-card .meta { font-size: 10px; color: #64748b; }
+  .phase-card .desc { font-size: 11px; color: #94a3b8; line-height: 1.6; margin-top: 6px; }
+  .regime-banner { background: #0a0e17; border: 1px solid rgba(245,158,11,0.13); border-radius: 12px; padding: 20px; margin-bottom: 20px; text-align: center; }
+  .regime-banner .tag { font-size: 10px; color: #64748b; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+  .regime-banner .regime { font-size: 28px; font-weight: 800; color: #f59e0b; font-family: 'Inter', sans-serif; }
+  .regime-banner .sub { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+  .scenario-card { border-radius: 10px; padding: 16px; }
+  .scenario-card .title { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .scenario-card .sub { font-size: 10px; color: #64748b; margin-bottom: 10px; }
+  .scenario-card .item { font-size: 10px; color: #94a3b8; line-height: 1.6; display: flex; gap: 6px; margin-bottom: 4px; }
+  .meta-box { background: #0a0e17; border: 1px solid #1e293b; border-radius: 10px; padding: 18px; margin-top: 20px; }
+  .meta-box .label { font-size: 12px; font-weight: 700; color: #f59e0b; margin-bottom: 8px; }
+  .meta-box .text { font-size: 13px; color: #94a3b8; line-height: 1.8; }
+  .footer { font-size: 10px; color: #334155; margin-top: 16px; text-align: center; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .concept-card { border-radius: 10px; padding: 18px; }
+  .concept-card .title { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+  .concept-card .body { font-size: 12px; color: #94a3b8; line-height: 1.7; }
+  .formula-box { background: #0a0e17; border: 1px solid #1e293b; border-radius: 8px; padding: 14px 18px; margin: 12px 0; }
+  .formula-box .label { font-size: 10px; color: #64748b; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+  .formula-box .formula { font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #f59e0b; margin-bottom: 8px; }
+  .formula-box .explain { font-size: 11px; color: #64748b; line-height: 1.6; }
+  .level-tag { display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; margin-bottom: 8px; }
+  .section-divider { border: none; border-top: 1px solid #1e293b; margin: 24px 0; }
+  .worked-example { background: #0a0e17; border: 1px solid #22c55e22; border-radius: 10px; padding: 18px; margin: 16px 0; }
+  .worked-example .title { font-size: 12px; font-weight: 700; color: #22c55e; margin-bottom: 10px; }
+  .worked-example .step { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #e2e8f0; line-height: 2.0; }
+  .worked-example .step .dim { color: #64748b; }
+  .worked-example .step .green { color: #22c55e; }
+  .worked-example .step .red { color: #ef4444; }
+  .worked-example .step .amber { color: #f59e0b; font-weight: 700; }
+  .canslim-bridge { background: rgba(96,165,250,0.04); border: 1px solid rgba(96,165,250,0.15); border-radius: 10px; padding: 18px; margin: 16px 0; }
+  .canslim-bridge .title { font-size: 12px; font-weight: 700; color: #60a5fa; margin-bottom: 10px; }
+  .canslim-bridge .body { font-size: 12px; color: #94a3b8; line-height: 1.7; }
+  @media (max-width: 700px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="tag">Multi-Year CVD Analysis</div>
+    <h1>AAPL — 2024 / 2025 / 2026 YTD</h1>
+    <p>119 completed weeks • $185 → $286 → $261 • Where does the multi-year CVD cycle stand?</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('cvd-explained')">CVD Explained</button>
+    <button class="tab-btn" onclick="showTab('overview')">Multi-Year Overview</button>
+    <button class="tab-btn" onclick="showTab('yoy')">Year-over-Year</button>
+    <button class="tab-btn" onclick="showTab('cycle')">CVD Cycle Map</button>
+    <button class="tab-btn" onclick="showTab('now')">Where Are We Now?</button>
+  </div>
+
+  <div class="panel">
+
+    <!-- CVD EXPLAINED -->
+    <div id="tab-cvd-explained" class="tab-content active">
+
+      <!-- INTRO: THE CANSLIM BRIDGE -->
+      <h2 style="color:#60a5fa">Cumulative Volume Delta (CVD) — Explained</h2>
+      <p class="prose" style="margin-bottom:0"><em>From volume analysis foundations to advanced divergence trading</em></p>
+
+      <div class="canslim-bridge" style="margin-top:16px">
+        <div class="title">🔗 For CANSLIM Practitioners: Why CVD Matters to You</div>
+        <div class="body">
+          <p style="margin:0 0 10px">If you follow the O'Neil methodology, you already understand that volume confirms institutional activity — big volume on up days is accumulation, big volume on down days is distribution. The Accumulation/Distribution Rating in IBD captures this at a high level.</p>
+          <p style="margin:0 0 10px"><strong style="color:#e2e8f0">CVD takes this principle and makes it precise.</strong> Instead of rating a stock A through E based on recent volume patterns, CVD gives you the <em>exact cumulative count</em> of how many shares were bought aggressively vs. sold aggressively — every single day, running total.</p>
+          <p style="margin:0 0 10px">Think of it this way: CANSLIM volume analysis asks "was today's volume above or below average?" CVD asks "<strong style="color:#f59e0b">of today's volume, what percentage was aggressive buying vs. aggressive selling, and how does that shift the running tally?</strong>"</p>
+          <p style="margin:0">The result is ~85-90% accuracy in identifying whether institutions are accumulating or distributing — not as a letter grade, but as a <em>continuous signal</em> you can chart alongside price and spot divergences days or weeks before they show up in price action.</p>
+        </div>
+      </div>
+
+      <hr class="section-divider">
+
+      <!-- LEVEL 1: FOUNDATIONS -->
+      <span class="level-tag" style="background:rgba(34,197,94,0.1);color:#22c55e">Level 1 — Foundations</span>
+      <h3 style="font-size:15px;font-weight:700;margin:4px 0 12px;color:#22c55e">The Problem with Raw Volume</h3>
+
+      <div class="prose">
+        <p>Every trade has a buyer <em>and</em> a seller. When AAPL trades 50 million shares, 50 million were bought and 50 million were sold. The raw volume number is identical whether it was a panic selloff or an enthusiastic buying frenzy.</p>
+        <p>To understand <em>who was driving the action</em>, we need to split volume into two components:</p>
+      </div>
+
+      <div class="grid-2" style="margin:16px 0">
+        <div class="concept-card" style="background:rgba(34,197,94,0.03);border:1px solid rgba(34,197,94,0.13)">
+          <div class="title" style="color:#4ade80">🟢 Buy Volume (Demand)</div>
+          <div class="body">Shares where the <strong style="color:#e2e8f0">buyer was the aggressor</strong> — they "hit the ask," willing to pay more to get filled immediately. This is active demand. In CANSLIM terms, this is what creates those big-volume up days that signal institutional accumulation.</div>
+        </div>
+        <div class="concept-card" style="background:rgba(239,68,68,0.03);border:1px solid rgba(239,68,68,0.13)">
+          <div class="title" style="color:#f87171">🔴 Sell Volume (Supply)</div>
+          <div class="body">Shares where the <strong style="color:#e2e8f0">seller was the aggressor</strong> — they "hit the bid," willing to accept less to exit immediately. This is active supply. In CANSLIM terms, this creates the high-volume down days that signal institutional distribution.</div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <div class="label">Volume Delta (single period)</div>
+        <div class="formula">Delta = Buy Volume − Sell Volume</div>
+        <div class="explain">Positive = buyers more aggressive (accumulation). Negative = sellers more aggressive (distribution). Zero = perfectly balanced.</div>
+      </div>
+
+      <div class="prose">
+        <p><strong>The CANSLIM connection:</strong> O'Neil teaches you to watch for "big volume without much price progress" as a distribution signal. CVD quantifies this exactly — if AAPL trades 80M shares and price barely moves, the delta will be near zero, telling you supply and demand were equal despite heavy activity. That's the smart money exchanging shares without tipping their hand in price.</p>
+      </div>
+
+      <hr class="section-divider">
+
+      <!-- LEVEL 2: THE CLV METHOD -->
+      <span class="level-tag" style="background:rgba(245,158,11,0.1);color:#f59e0b">Level 2 — The Method</span>
+      <h3 style="font-size:15px;font-weight:700;margin:4px 0 12px;color:#f59e0b">How CVD Splits Volume: The CLV Approximation</h3>
+
+      <div class="prose">
+        <p>Professional trading platforms calculate exact buy/sell volume from tick-level data (every individual trade matched against the bid/ask spread). Most investors don't have access to this. The <strong style="color:#f59e0b">Close Location Value (CLV)</strong> method gives us ~85-90% of that signal using standard OHLCV data anyone can get from Yahoo Finance for free.</p>
+        <p>The logic is intuitive: <strong style="color:#e2e8f0">where a stock closes within its daily range reveals who won that session</strong>.</p>
+      </div>
+
+      <div class="grid-3" style="margin:16px 0">
+        <div style="background:#0a0e17;border:1px solid rgba(34,197,94,0.13);border-radius:8px;padding:14px;text-align:center">
+          <div style="font-size:11px;font-weight:700;color:#22c55e;margin-bottom:4px">Closes at the High</div>
+          <div style="font-size:20px;font-weight:700;color:#e2e8f0;margin:4px 0">CLV = 1.0</div>
+          <div style="font-size:10px;color:#64748b">100% attributed to buying</div>
+        </div>
+        <div style="background:#0a0e17;border:1px solid rgba(245,158,11,0.13);border-radius:8px;padding:14px;text-align:center">
+          <div style="font-size:11px;font-weight:700;color:#f59e0b;margin-bottom:4px">Closes at Midpoint</div>
+          <div style="font-size:20px;font-weight:700;color:#e2e8f0;margin:4px 0">CLV = 0.5</div>
+          <div style="font-size:10px;color:#64748b">50/50 split — balanced</div>
+        </div>
+        <div style="background:#0a0e17;border:1px solid rgba(239,68,68,0.13);border-radius:8px;padding:14px;text-align:center">
+          <div style="font-size:11px;font-weight:700;color:#ef4444;margin-bottom:4px">Closes at the Low</div>
+          <div style="font-size:20px;font-weight:700;color:#e2e8f0;margin:4px 0">CLV = 0.0</div>
+          <div style="font-size:10px;color:#64748b">100% attributed to selling</div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <div class="label">Step 1: Close Location Value</div>
+        <div class="formula">CLV = (Close − Low) / (High − Low)</div>
+        <div class="explain">Ranges from 0 to 1. Measures where the close sits within the day's range.</div>
+      </div>
+      <div class="formula-box">
+        <div class="label">Step 2: Split the Volume</div>
+        <div class="formula">Buy Vol = CLV × Volume &nbsp;|&nbsp; Sell Vol = (1 − CLV) × Volume</div>
+        <div class="explain">CLV determines the proportion attributed to aggressive buyers vs sellers.</div>
+      </div>
+      <div class="formula-box">
+        <div class="label">Step 3: Calculate Delta</div>
+        <div class="formula">Delta = Buy Volume − Sell Volume</div>
+        <div class="explain">Net pressure for a single period. Positive = net buying, negative = net selling.</div>
+      </div>
+      <div class="formula-box">
+        <div class="label">Step 4: Accumulate</div>
+        <div class="formula">CVD(today) = CVD(yesterday) + Delta(today)</div>
+        <div class="explain">Running total from day 1. This cumulative line is what you chart alongside price.</div>
+      </div>
+
+      <!-- WORKED EXAMPLE -->
+      <div class="worked-example">
+        <div class="title">Worked Example — AAPL on a Strong Buying Day</div>
+        <div class="step">
+          <span class="dim">Data:</span> Open $250 | High $258 | Low $249 | Close $257 | Volume 45M<br>
+          <span class="dim">Step 1:</span> CLV = (257 − 249) / (258 − 249) = 8/9 = <span class="amber">0.889</span><br>
+          <span class="dim">Step 2:</span> Buy Vol = 0.889 × 45M = <span class="green">40.0M</span><br>
+          <span class="dim">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> Sell Vol = 0.111 × 45M = <span class="red">5.0M</span><br>
+          <span class="dim">Step 3:</span> Delta = 40.0M − 5.0M = <span class="green">+35.0M</span><br>
+          <span class="dim">Step 4:</span> CVD = Previous CVD + 35.0M = <span class="amber">running total updated</span><br><br>
+          <span class="dim">Reading:</span> Close near the high (CLV 0.89) = buyers dominated. 89% of 45M shares attributed to aggressive buying. This is the kind of institutional accumulation day that CANSLIM identifies as a "follow-through day" — but CVD captures the <em>exact magnitude</em>.
+        </div>
+      </div>
+
+      <hr class="section-divider">
+
+      <!-- LEVEL 3: FULL VS WINDOWED -->
+      <span class="level-tag" style="background:rgba(167,139,250,0.1);color:#a78bfa">Level 3 — Full vs Windowed CVD</span>
+      <h3 style="font-size:15px;font-weight:700;margin:4px 0 12px;color:#a78bfa">Two Lenses: Structural Trend vs Recent Regime</h3>
+
+      <div class="grid-2" style="margin:12px 0 16px">
+        <div class="concept-card" style="background:rgba(245,158,11,0.03);border:1px solid rgba(245,158,11,0.13)">
+          <div class="title" style="color:#f59e0b">Full CVD (The Scoreboard)</div>
+          <div class="body">
+            Running total from day 1 — never resets. Answers: <strong style="color:#e2e8f0">"Over this entire period, who has been more aggressive overall?"</strong>
+            <br><br>
+            Best for seeing the big-picture structural trend. Like CANSLIM's Relative Strength line, it shows the long-term trajectory.
+            <br><br>
+            <strong>Limitation:</strong> Can be dominated by old data. A massive buying wave 6 months ago can mask current distribution.
+          </div>
+        </div>
+        <div class="concept-card" style="background:rgba(167,139,250,0.03);border:1px solid rgba(167,139,250,0.13)">
+          <div class="title" style="color:#a78bfa">Windowed CVD (The Rolling Snapshot)</div>
+          <div class="body">
+            Only sums the delta over the last N periods. Old data drops off as new data enters — a rolling window.
+            <br><br>
+            Answers: <strong style="color:#e2e8f0">"Over the last N days/weeks, who has been more aggressive?"</strong>
+            <br><br>
+            Catches regime changes <em>faster</em> than Full CVD. When institutions start distributing, Windowed CVD drops immediately while Full CVD may still be rising.
+            <br><br>
+            <strong>Think of it as:</strong> Full CVD is the season record. Windowed CVD is the last 10 games.
+          </div>
+        </div>
+      </div>
+
+      <div class="canslim-bridge">
+        <div class="title">🔗 CANSLIM Connection: The "Stalling" Signal</div>
+        <div class="body">
+          O'Neil describes "stalling" as a day when the market makes a new high on heavy volume but closes in the lower portion of its range — institutional selling disguised as strength. This is <em>exactly</em> what CLV captures: a stalling day produces a low CLV (close near the low despite the new high), generating negative delta even on a "green" day. CVD accumulates these stalling signals over time, making distribution visible weeks before a market top — often before the traditional CANSLIM distribution day count reaches 4-5.
+        </div>
+      </div>
+
+      <hr class="section-divider">
+
+      <!-- LEVEL 4: DIVERGENCES -->
+      <span class="level-tag" style="background:rgba(239,68,68,0.1);color:#ef4444">Level 4 — The Actionable Signals</span>
+      <h3 style="font-size:15px;font-weight:700;margin:4px 0 12px;color:#ef4444">CVD Divergences: When Price and Volume Disagree</h3>
+
+      <div class="prose">
+        <p>When price and CVD move in the same direction, the trend is <strong>confirmed</strong> — no disagreement, stay the course. But when they diverge, something is about to break. This is the most powerful signal CVD produces.</p>
+      </div>
+
+      <div class="grid-2" style="margin:16px 0">
+        <div class="concept-card" style="background:rgba(239,68,68,0.03);border:1px solid rgba(239,68,68,0.13)">
+          <div class="title" style="color:#f87171">🔴 Bearish Divergence</div>
+          <div class="body">
+            <strong style="color:#e2e8f0">Price: Higher High ↑ &nbsp;|&nbsp; CVD: Lower High ↓</strong>
+            <br><br>
+            Price sets a new high, but buying pressure behind it is <em>weaker</em> than the previous high. Like a rocket running out of fuel — still climbing, but decelerating. Smart money is selling into each rally.
+            <br><br>
+            <strong>Real example:</strong> AAPL Feb 2026 — three pushes to $280 with declining CVD at each peak → Feb 12 crash (-5%). The divergence gave a 6-day warning.
+          </div>
+        </div>
+        <div class="concept-card" style="background:rgba(34,197,94,0.03);border:1px solid rgba(34,197,94,0.13)">
+          <div class="title" style="color:#4ade80">🟢 Bullish Divergence</div>
+          <div class="body">
+            <strong style="color:#e2e8f0">Price: Lower Low ↓ &nbsp;|&nbsp; CVD: Higher Low ↑</strong>
+            <br><br>
+            Price makes a new low, but selling pressure is <em>weakening</em>. Like a ball bouncing — each drop is shallower. Smart money is accumulating at lower prices even as the chart looks bearish.
+            <br><br>
+            <strong>Real example:</strong> AAPL Apr 2025 — the tariff crash produced massive selling, but CLV flipped bullish within days as institutions swarmed the $170-$190 zone.
+          </div>
+        </div>
+      </div>
+
+      <h4 style="font-size:13px;font-weight:600;margin:20px 0 10px;color:#94a3b8">The Full Signal Spectrum</h4>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Price</th><th>CVD</th><th>Signal</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td>↑ Rising</td><td style="color:#22c55e">↑ Rising</td><td style="color:#22c55e;font-weight:600">✅ Confirmed Uptrend</td><td>Stay long. Trend is healthy and CVD-supported.</td></tr>
+            <tr><td>↓ Falling</td><td style="color:#ef4444">↓ Falling</td><td style="color:#ef4444;font-weight:600">✅ Confirmed Downtrend</td><td>Stay short or avoid longs. Sellers in control.</td></tr>
+            <tr><td>↑ Higher High</td><td style="color:#ef4444">↓ Lower High</td><td style="color:#f59e0b;font-weight:600">🔴 Bearish Divergence</td><td>WARNING: Rally weakening. Tighten stops. Prepare shorts.</td></tr>
+            <tr><td>↓ Lower Low</td><td style="color:#22c55e">↑ Higher Low</td><td style="color:#60a5fa;font-weight:600">🟢 Bullish Divergence</td><td>WARNING: Selloff weakening. Prepare long setups.</td></tr>
+            <tr><td>→ Equal Highs</td><td style="color:#ef4444">↓ Declining</td><td style="color:#ef4444;font-weight:600">🔴 Distribution Ceiling</td><td>Smart money selling every rally to resistance. Short the ceiling.</td></tr>
+            <tr><td>Moving</td><td style="color:#64748b">→ Flat</td><td style="color:#64748b;font-weight:600">⚠ Low Conviction</td><td>Price moving without volume support. Don't chase.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <hr class="section-divider">
+
+      <!-- LEVEL 5: ADVANCED -->
+      <span class="level-tag" style="background:rgba(96,165,250,0.1);color:#60a5fa">Level 5 — Advanced Application</span>
+      <h3 style="font-size:15px;font-weight:700;margin:4px 0 12px;color:#60a5fa">CVD Regime Analysis & Multi-Timeframe</h3>
+
+      <div class="prose">
+        <p>The most powerful use of CVD isn't any single divergence — it's <strong>mapping the regime cycle</strong>. Markets cycle through distinct CVD regimes, and knowing which regime you're in determines your entire strategy:</p>
+      </div>
+
+      <div class="grid-2" style="margin:16px 0">
+        <div class="concept-card" style="background:rgba(34,197,94,0.03);border:1px solid rgba(34,197,94,0.13)">
+          <div class="title" style="color:#22c55e">Accumulation Regime</div>
+          <div class="body">
+            CVD rising steadily. Each pullback attracts buying. Windowed and Full CVD both positive and rising. This is the regime where CANSLIM buy signals (cup-with-handle breakouts, follow-through days) have the highest follow-through rate.
+            <br><br>
+            <strong>AAPL example:</strong> Jul-Sep 2025 — 13 weeks of rising CVD in lockstep with price. Every breakout worked.
+          </div>
+        </div>
+        <div class="concept-card" style="background:rgba(239,68,68,0.03);border:1px solid rgba(239,68,68,0.13)">
+          <div class="title" style="color:#ef4444">Distribution Regime</div>
+          <div class="body">
+            CVD declining or making lower highs. Each rally attracts selling. Windowed CVD turns negative while Full CVD may still be positive. This is where breakout failures and "head-fakes" are most common — the regime that costs CANSLIM traders the most.
+            <br><br>
+            <strong>AAPL example:</strong> Dec 2025-Mar 2026 — CVD declined from ATH. Every rally was sold.
+          </div>
+        </div>
+      </div>
+
+      <div class="prose">
+        <p><strong>The regime change signal:</strong> Watch for the moment when Windowed CVD crosses from positive to negative (or vice versa) while Full CVD hasn't caught up yet. This gap between the two is your <em>earliest warning</em> that the market character is shifting. In AAPL's case, the 13-week Windowed Net Buy % dropped from 58% to 52% while the full-period measure was still at 60% — that gap signaled the distribution regime months before the Feb 2026 crash.</p>
+      </div>
+
+      <div class="canslim-bridge">
+        <div class="title">🔗 Why CVD Enhances CANSLIM — The Bottom Line</div>
+        <div class="body">
+          <p style="margin:0 0 10px">CANSLIM's volume analysis is <em>binary</em> — volume is either above average (significant) or below average (ignore). CVD makes it <em>continuous and directional</em>. Here's what CVD adds to the O'Neil toolkit:</p>
+          <p style="margin:0 0 6px">
+            <strong style="color:#e2e8f0">1. Pre-breakout accumulation detection:</strong> CVD shows whether institutions are building positions <em>before</em> the breakout, not just confirming it with volume on the breakout day. A rising CVD into a base gives you confidence the breakout will work.
+          </p>
+          <p style="margin:0 0 6px">
+            <strong style="color:#e2e8f0">2. Distribution day refinement:</strong> Instead of counting 4-5 distribution days mechanically, CVD tells you the <em>cumulative magnitude</em> of distribution. Five mild distribution days are very different from two massive ones — CVD captures this distinction.
+          </p>
+          <p style="margin:0 0 6px">
+            <strong style="color:#e2e8f0">3. Follow-through day validation:</strong> Not all follow-through days are equal. A follow-through day where CVD surges confirms institutional commitment. One where CVD barely moves despite big volume suggests short covering, not genuine accumulation.
+          </p>
+          <p style="margin:0 0 6px">
+            <strong style="color:#e2e8f0">4. Stalling quantification:</strong> CVD captures every "close near the low despite new highs" day (stalling) and accumulates it. The running total makes distribution visible before you've counted 4-5 traditional distribution days.
+          </p>
+          <p style="margin:0">
+            <strong style="color:#e2e8f0">5. ~85-90% signal accuracy:</strong> The CLV method captures the vast majority of the true buy/sell split using free OHLCV data — no expensive Level 2 or tick data required. It's the highest signal-to-cost ratio available in volume analysis.
+          </p>
+        </div>
+      </div>
+
+      <div class="meta-box">
+        <div class="label">How to Read the Analysis That Follows</div>
+        <div class="text">
+          The remaining tabs apply CVD to AAPL across 119 completed weeks (Jan 2024 – Apr 10, 2026). You'll see 10 distinct CVD regimes mapped across three years. The key question: <strong style="color:#e2e8f0">is AAPL's multi-year accumulation cycle intact, or has it shifted to distribution?</strong> The CVD data shows a mature accumulation cycle entering its late stage — and the Apr 30, 2026 earnings report may be the catalyst that determines what comes next. Click "Multi-Year Overview" to begin.
+        </div>
+      </div>
+
+    </div>
+
+    <!-- OVERVIEW -->
+    <div id="tab-overview" class="tab-content">
+      <h2 style="color:#60a5fa">The 120-Week Picture</h2>
+      <div class="grid-3" style="margin-bottom:20px">
+        <div class="mini-chart">
+          <div class="top"><span class="year" style="color:#22c55e">2024</span><span class="ret" style="color:#4ade80">+34.5%</span></div>
+          <svg viewBox="-2 -2 204 64" width="100%" style="max-height:70px"><path d="M0 60 L4 60 L8 59 L12 58 L16 56 L20 57 L24 55 L28 53 L32 54 L36 57 L40 56 L44 56 L48 57 L52 57 L56 56 L60 57 L64 58 L68 57 L72 54 L76 52 L80 51 L84 50 L88 48 L92 43 L96 40 L100 38 L104 36 L108 33 L112 22 L116 27 L120 30 L124 39 L128 35 L132 34 L136 33 L140 34 L144 31 L148 29 L152 28 L156 27 L160 25 L164 24 L168 22 L172 19 L176 17 L180 15 L184 12 L188 5 L192 10 L196 12 L200 13" fill="none" stroke="#22c55e" stroke-width="1.5"/></svg>
+          <div class="bottom"><span>High: $260</span><span>Low: $185</span></div>
+        </div>
+        <div class="mini-chart">
+          <div class="top"><span class="year" style="color:#f59e0b">2025</span><span class="ret" style="color:#4ade80">+11.5%</span></div>
+          <svg viewBox="-2 -2 204 64" width="100%" style="max-height:70px"><path d="M0 37 L4 39 L8 37 L12 36 L16 34 L20 35 L24 37 L28 38 L32 40 L36 42 L40 44 L44 47 L48 52 L52 60 L56 55 L60 52 L64 49 L68 45 L72 43 L76 43 L80 44 L84 43 L88 39 L92 30 L96 30 L100 32 L104 31 L108 29 L112 28 L116 26 L120 25 L124 23 L128 21 L132 20 L136 18 L140 17 L144 15 L148 13 L152 12 L156 10 L160 9 L164 8 L168 6 L172 5 L176 3 L180 2 L184 1 L188 0 L192 5 L196 7 L200 9 L204 11" fill="none" stroke="#f59e0b" stroke-width="1.5"/></svg>
+          <div class="bottom"><span>High: $286</span><span>Low: $169</span></div>
+        </div>
+        <div class="mini-chart">
+          <div class="top"><span class="year" style="color:#ef4444">2026 YTD</span><span class="ret" style="color:#f87171">-4.6%</span></div>
+          <svg viewBox="-2 -2 204 64" width="100%" style="max-height:70px"><path d="M0 25 L15 22 L30 40 L45 28 L60 5 L75 8 L90 20 L105 20 L120 25 L135 24 L150 37 L165 35 L180 32 L196 24" fill="none" stroke="#ef4444" stroke-width="1.5"/></svg>
+          <div class="bottom"><span>High: $281</span><span>Low: $246</span></div>
+        </div>
+      </div>
+
+      <div class="prose">
+        <p>Across 119 completed weeks, AAPL has traveled from <strong>$185 to $261</strong> — a 41% gain. But the CVD tells a dramatically different story depending on which window you examine. The multi-year Full CVD peaked alongside the Dec 2025 ATH and has been declining since — meaning that despite AAPL being 41% above its Jan 2024 starting price, the <strong style="color:#f59e0b">marginal buyer has been getting weaker since December</strong>.</p>
+        <p>The Excel file's Summary Stats reveal the key numbers: Full dataset Net Buy % is <strong style="color:#22c55e">59.8%</strong> (buyers dominated overall across 119 completed weeks), but the 13-week windowed Net Buy % is only <strong style="color:#f59e0b">52.3%</strong> — nearly neutral. The Buy/Sell Day Ratio has dropped from 1.79 (full period) to 1.17 (last 13 weeks). The multi-year accumulation trend is intact, but the recent regime is markedly less bullish.</p>
+      </div>
+
+      <div class="grid-4" style="margin-top:16px">
+        <div class="metric-card"><div class="label">119-Week Return</div><div class="value" style="color:#22c55e">+41%</div><div class="sub">$185 → $261</div></div>
+        <div class="metric-card"><div class="label">Full CVD</div><div class="value" style="color:#22c55e">+7.6B</div><div class="sub">Net accumulation</div></div>
+        <div class="metric-card"><div class="label">13wk Net Buy %</div><div class="value" style="color:#f59e0b">52.3%</div><div class="sub">Near neutral</div></div>
+        <div class="metric-card"><div class="label">From ATH</div><div class="value" style="color:#ef4444">-8.7%</div><div class="sub">$286 → $261</div></div>
+      </div>
+    </div>
+
+    <!-- YEAR OVER YEAR -->
+    <div id="tab-yoy" class="tab-content">
+      <h2 style="color:#a78bfa">Year-over-Year CVD Comparison</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Metric</th><th style="color:#22c55e">2024</th><th style="color:#f59e0b">2025</th><th style="color:#ef4444">2026 YTD</th><th>Trend</th></tr></thead>
+          <tbody>
+            <tr><td style="font-weight:600">Annual Return</td><td style="color:#22c55e">+34.5%</td><td style="color:#f59e0b">+11.5%</td><td style="color:#ef4444">-4.6%</td><td style="color:#ef4444;font-weight:600">📉 Decelerating</td></tr>
+            <tr><td style="font-weight:600">Year High</td><td style="color:#22c55e">$260</td><td style="color:#f59e0b">$286 (ATH)</td><td style="color:#ef4444">$281</td><td style="color:#f59e0b;font-weight:600">→ Lower high in '26</td></tr>
+            <tr><td style="font-weight:600">Year Low</td><td style="color:#22c55e">$185</td><td style="color:#f59e0b">$169 (crash)</td><td style="color:#ef4444">$246</td><td style="color:#22c55e;font-weight:600">↑ Higher low in '26</td></tr>
+            <tr><td style="font-weight:600">Max Drawdown</td><td style="color:#22c55e">-12% (Aug)</td><td style="color:#f59e0b">-41% (Apr)</td><td style="color:#ef4444">-12% (Mar)</td><td style="color:#f59e0b;font-weight:600">Volatility elevated</td></tr>
+            <tr><td style="font-weight:600">Full-Year Net Buy %</td><td style="color:#22c55e">~60%</td><td style="color:#f59e0b">~58%</td><td style="color:#ef4444">~52%</td><td style="color:#ef4444;font-weight:600">📉 Declining</td></tr>
+            <tr><td style="font-weight:600">Pos Delta Weeks</td><td style="color:#22c55e">~35/52</td><td style="color:#f59e0b">31/52</td><td style="color:#ef4444">~8/15</td><td style="color:#ef4444;font-weight:600">📉 Declining</td></tr>
+            <tr><td style="font-weight:600">Biggest Weekly Delta</td><td style="color:#22c55e">WWDC Jun (+420M)</td><td style="color:#f59e0b">Apr crash (-545M)</td><td style="color:#ef4444">Feb rally (+450M)</td><td style="color:#f59e0b;font-weight:600">High volatility</td></tr>
+            <tr><td style="font-weight:600">CVD Regime at Year-End</td><td style="color:#22c55e">Strong accumulation</td><td style="color:#f59e0b">Distribution onset</td><td style="color:#ef4444">TBD (neutral)</td><td style="color:#ef4444;font-weight:600">⚠ Deteriorating</td></tr>
+            <tr><td style="font-weight:600">Key Catalyst</td><td style="color:#64748b">WWDC AI + iPhone 16</td><td style="color:#64748b">Tariff crash + ATH</td><td style="color:#64748b">Apr 30 earnings</td><td style="color:#64748b">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="insight" style="margin-top:16px">
+        <span style="font-weight:700;color:#f59e0b;margin-right:6px">💡</span>
+        <strong>The year-over-year deterioration is clear:</strong> Returns are decelerating (+34.5% → +11.5% → -4.6%), Net Buy % is declining (~60% → ~58% → ~52%), and the CVD regime has shifted from strong accumulation (2024) to distribution onset (late 2025) to neutral (2026 YTD). The multi-year uptrend is still intact in price, but the CVD underpinning is weakening. 2024 was the year of conviction. 2025 was the year of volatility. 2026 is shaping up as the year of decision.
+      </div>
+    </div>
+
+    <!-- CYCLE MAP -->
+    <div id="tab-cycle" class="tab-content">
+      <h2 style="color:#22c55e">Multi-Year CVD Cycle Map</h2>
+      <p class="prose" style="margin-bottom:16px">Mapping the full 2024-2026 journey into distinct CVD regimes reveals the structural cycle:</p>
+
+      <div class="phase-item"><div class="phase-emoji">🌱</div><div class="phase-card" style="background:rgba(34,197,94,0.02);border:1px solid rgba(34,197,94,0.09)"><div class="top"><span class="name" style="color:#22c55e">1. Accumulation Base</span><span class="meta">Jan-May 2024 | $185→$200</span></div><div class="desc">Steady institutional buying at low prices after the 2022-23 recovery. CLV consistently above 0.5. The 'quiet before the storm' — smart money building positions.</div></div></div>
+
+      <div class="phase-item"><div class="phase-emoji">🚀</div><div class="phase-card" style="background:rgba(74,222,128,0.02);border:1px solid rgba(74,222,128,0.09)"><div class="top"><span class="name" style="color:#4ade80">2. Breakout Rally</span><span class="meta">Jun-Jul 2024 | $200→$236</span></div><div class="desc">WWDC AI announcement catalyzed a breakout. Strongest CVD surge of the entire 119-week period. This is CVD-confirmed trend acceleration — the real deal.</div></div></div>
+
+      <div class="phase-item"><div class="phase-emoji">🌊</div><div class="phase-card" style="background:rgba(245,158,11,0.02);border:1px solid rgba(245,158,11,0.09)"><div class="top"><span class="name" style="color:#f59e0b">3. Volatility Shakeout</span><span class="meta">Aug 2024 | $236→$198→$220</span></div><div class="desc">Yen carry trade unwind caused a -16% crash in one week. CVD plunged then immediately reversed — the hallmark 'flush and reverse' signal. Smart money bought the panic.</div></div></div>
+
+      <div class="phase-item"><div class="phase-emoji">📈</div><div class="phase-card" style="background:rgba(34,197,94,0.02);border:1px solid rgba(34,197,94,0.09)"><div class="top"><span class="name" style="color:#22c55e">4. Trend Resumption</span><span class="meta">Sep-Dec 2024 | $220→$260</span></div><div class="desc">Post-shakeout, CVD resumed its uptrend. iPhone 16 + earnings beats + year-end momentum. Price and CVD in agreement. Textbook trend confirmation.</div></div></div>
+
+      <div class="phase-item"><div class="phase-emoji">⚠</div><div class="phase-card" style="background:rgba(245,158,11,0.02);border:1px solid rgba(245,158,11,0.09)"><div class="top"><span class="name" style="color:#f59e0b">5. Distribution Onset</span><span class="meta">Jan-Mar 2025 | $243→$223</span></div><div class="desc">The first cracks. Price made lower highs and lower lows while CVD declined. Institutional selling hidden inside normal-looking price action. Warning phase.</div></div></div>
+
+      <div class="phase-item"><div class="phase-emoji">💥</div><div class="phase-card" style="background:rgba(239,68,68,0.02);border:1px solid rgba(239,68,68,0.09)"><div class="top"><span class="name" style="color:#ef4444">6. Capitulation</span><span class="meta">Apr 2025 | $223→$169</span></div><div class="desc">Tariff-driven crash — worst 4-day stretch since 2000. CVD hit its 119-week low. But CLV flipped bullish within days. Peak fear = peak opportunity.</div></div></div>
+
+      <div class="phase-item"><div class="phase-emoji">✅</div><div class="phase-card" style="background:rgba(34,197,94,0.02);border:1px solid rgba(34,197,94,0.09)"><div class="top"><span class="name" style="color:#22c55e">7. V-Recovery</span><span class="meta">May-Sep 2025 | $169→$266</span></div><div class="desc">+57% rally with CVD confirmation at every step. WWDC '25, iPhone 17, AI excitement. The healthiest CVD regime since mid-2024.</div></div></div>
+
+      <div class="phase-item"><div class="phase-emoji">🔥</div><div class="phase-card" style="background:rgba(245,158,11,0.02);border:1px solid rgba(245,158,11,0.09)"><div class="top"><span class="name" style="color:#f59e0b">8. Blow-Off Top</span><span class="meta">Oct-Dec 2025 | $266→$286</span></div><div class="desc">Final push to ATH. Price made new highs but CVD growth rate slowed — each push attracted less buying. The 'fuel gauge' warning phase.</div></div></div>
+
+      <div class="phase-item"><div class="phase-emoji">📉</div><div class="phase-card" style="background:rgba(239,68,68,0.02);border:1px solid rgba(239,68,68,0.09)"><div class="top"><span class="name" style="color:#ef4444">9. Distribution</span><span class="meta">Dec 2025-Mar 2026 | $286→$246</span></div><div class="desc">Post-ATH selling. CVD confirmed the reversal — the Feb 2026 divergence thesis validated by the Feb 12 crash. Structural distribution.</div></div></div>
+
+      <div class="phase-item"><div class="phase-emoji">⏸</div><div class="phase-card" style="background:rgba(100,116,139,0.02);border:1px solid rgba(100,116,139,0.09)"><div class="top"><span class="name" style="color:#94a3b8">10. Stabilization</span><span class="meta">Apr 2026 (Now) | $246→$259</span></div><div class="desc">Price found support and bounced. CVD is no longer declining but hasn't turned positive. The market is in equilibrium, awaiting the next catalyst (Apr 30 earnings).</div></div></div>
+    </div>
+
+    <!-- WHERE ARE WE NOW -->
+    <div id="tab-now" class="tab-content">
+      <h2 style="color:#f59e0b">Where Are We in the Multi-Year Cycle?</h2>
+
+      <div class="regime-banner">
+        <div class="tag">CURRENT CVD REGIME</div>
+        <div class="regime">STABILIZATION</div>
+        <div class="sub">Phase 10 of the cycle • Post-distribution equilibrium • Awaiting catalyst</div>
+      </div>
+
+      <div class="prose" style="margin-bottom:20px">
+        <p>In the context of the full 119-week cycle, the current stabilization at $261 is <strong>structurally similar to August 2024</strong> — a post-correction pause before the next directional move. In Aug 2024, AAPL had crashed from $236 to $198 (yen carry trade), then stabilized before resuming its uptrend. The CVD "flush and reverse" confirmed the bottom, and the subsequent Sep-Dec rally added +32%.</p>
+        <p><strong style="color:#f59e0b">The critical difference:</strong> In Aug 2024, the multi-year CVD trend was firmly rising — the shakeout happened <em>within</em> a healthy accumulation cycle. In Apr 2026, the multi-year CVD has been declining for 4+ months since the Dec 2025 ATH. The stabilization is happening <em>within</em> a distribution cycle. This doesn't mean the bottom can't hold — but it means CVD needs to <strong>reverse its trend</strong> before we can call this a buying opportunity with the same confidence as Aug 2024.</p>
+      </div>
+
+      <h3 style="font-size:13px;font-weight:600;margin:20px 0 12px">The Decision Framework</h3>
+      <div class="grid-3">
+        <div class="scenario-card" style="background:rgba(34,197,94,0.02);border:1px solid rgba(34,197,94,0.09)">
+          <div class="title" style="color:#22c55e">🟢 Bull Scenario</div>
+          <div class="sub">CVD reversal → new uptrend</div>
+          <div class="item"><span style="color:#22c55e">•</span>Apr 30 earnings beat + strong guide</div>
+          <div class="item"><span style="color:#22c55e">•</span>13-week windowed CVD turns positive</div>
+          <div class="item"><span style="color:#22c55e">•</span>Net Buy % climbs back above 55%</div>
+          <div class="item"><span style="color:#22c55e">•</span>Price breaks $275 on positive delta</div>
+          <div class="item"><span style="color:#22c55e">•</span>Target: $286 ATH retest → $300+</div>
+        </div>
+        <div class="scenario-card" style="background:rgba(245,158,11,0.02);border:1px solid rgba(245,158,11,0.09)">
+          <div class="title" style="color:#f59e0b">🟡 Base Case</div>
+          <div class="sub">Extended consolidation</div>
+          <div class="item"><span style="color:#f59e0b">•</span>Earnings in-line, guidance cautious</div>
+          <div class="item"><span style="color:#f59e0b">•</span>CVD stays flat near zero</div>
+          <div class="item"><span style="color:#f59e0b">•</span>Price chops in $246-$270 range</div>
+          <div class="item"><span style="color:#f59e0b">•</span>Market waits for WWDC June '26</div>
+          <div class="item"><span style="color:#f59e0b">•</span>Target: Range-bound 3-6 months</div>
+        </div>
+        <div class="scenario-card" style="background:rgba(239,68,68,0.02);border:1px solid rgba(239,68,68,0.09)">
+          <div class="title" style="color:#ef4444">🔴 Bear Scenario</div>
+          <div class="sub">Distribution deepens</div>
+          <div class="item"><span style="color:#ef4444">•</span>Earnings miss or tariff escalation</div>
+          <div class="item"><span style="color:#ef4444">•</span>CVD resumes decline (new lows)</div>
+          <div class="item"><span style="color:#ef4444">•</span>Net Buy % drops below 48%</div>
+          <div class="item"><span style="color:#ef4444">•</span>Price breaks $246 support</div>
+          <div class="item"><span style="color:#ef4444">•</span>Target: $236 (FVG CE) → $220</div>
+        </div>
+      </div>
+
+      <div class="meta-box">
+        <div class="label">The Multi-Year Meta-Signal</div>
+        <div class="text">
+          Across 119 completed weeks, AAPL's CVD tells the story of a <strong>mature accumulation cycle entering its late stage</strong>. The 2024 rally was the acceleration phase. The 2025 crash-and-recovery was the volatility shakeout. The Dec 2025 ATH was potentially the cycle peak. The current stabilization at $259 is the market deciding whether this is a healthy pullback within a continuing uptrend (like Aug 2024) or the beginning of a distribution cycle that leads to lower prices (like Q1 2025 led to the April crash).
+          <br><br>
+          <strong>The signal to watch:</strong> When the 13-week windowed CVD crosses decisively positive or negative from its current near-zero position, that will answer the question. Until then, <strong style="color:#f59e0b">the multi-year cycle is at an inflection point</strong> — and Apr 30 earnings may be the catalyst that resolves it.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <p class="footer">AAPL Multi-Year CVD Analysis • 119 completed weeks (w/e Jan 5, 2024 – w/e Apr 10, 2026) • Weekly CLV • Not financial advice</p>
+</div>
+
+<script>
+function showTab(id) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  event.target.classList.add('active');
+}
+</script>
+</body>
+</html>
